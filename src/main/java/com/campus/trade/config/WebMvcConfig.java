@@ -17,8 +17,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {//注意重写的方法
        registry .addInterceptor(loginInterceptor)
-               .addPathPatterns("/api/**")
-               .excludePathPatterns(
+                .addPathPatterns("/api/**")
+                .excludePathPatterns(
                        "/api/user/login",
                        "/api/user/register",
                        "/error",
@@ -29,10 +29,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
                        "/api/pay/return",
                        "/api/pay/ping",
                        "/api/mq/**",
-                       "/api/pay/notify"
-               );
-
-
+                       "/api/pay/notify"//支付回调 很关键
+                );
     }
 
     @org.springframework.beans.factory.annotation.Value("${file.upload-dir}")

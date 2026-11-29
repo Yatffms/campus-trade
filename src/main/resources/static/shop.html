@@ -742,15 +742,61 @@
         '<button class="btn primary small" id="msgSend" ' + (mine ? 'disabled' : '') + '>发送</button></div>';
 
     var canBuy = !mine && !sold;
+    var st = Number(item.status);
     $('drawerFoot').innerHTML =
       '<button class="btn ghost" id="favToggle">' + (fav ? '❤️ 已收藏' : '🤍 收藏') + '</button>' +
-      (canBuy
-        ? '<button class="btn primary" style="flex:1" id="buyBtn">立即下单</button>'
-        : '<button class="btn primary" style="flex:1" disabled>' + (mine ? '这是我发布的商品' : '该商品已不可购买') + '</button>');
+      (mine
+        ? (st === 2
+            ? '<button class="btn primary" style="flex:1" disabled>交易中，不能编辑或下架</button>'
+            : '<button class="btn ghost" id="editBtn">编辑</button>' +
+              '<button class="btn primary" style="flex:1" id="statusBtn">' + (st === 1 ? '下架商品' : '重新上架') + '</button>')
+        : (canBuy
+            ? '<button class="btn primary" style="flex:1" id="buyBtn">立即下单</button>'
+            : '<button class="btn primary" style="flex:1" disabled>该商品已不可购买</button>'));
 
     $('favToggle').onclick = function () { toggleFavorite(item.id); };
     if (canBuy) $('buyBtn').onclick = function () { createOrder(item.id); };
+    if (mine && st !== 2) {
+      $('statusBtn').onclick = function () { changeItemStatus(item.id, st === 1 ? 0 : 1); };
+      $('editBtn').onclick = function () { openEdit(item); };
+    }
     $('msgSend').onclick = function () { sendMessage(item.id); };
+  }
+
+  // 自己的商品：下架 / 重新上架
+  // 打开编辑：复用发布页，带出原值
+  function openEdit(item) {
+    state.editingId = item.id;
+    state.coverImage = item.coverImage || '';
+    closeDetail();
+    switchView('publish');
+    $('pTitle').value = item.title || '';
+    $('pPrice').value = (item.price != null ? item.price : '');
+    $('pOriginal').value = (item.originalPrice != null ? item.originalPrice : '');
+    $('pDesc').value = item.description || '';
+    $('pSchool').value = item.school || '';
+    if (item.categoryId != null) $('pCategory').value = String(item.categoryId);
+    renderCover();
+    $('publishBtn').textContent = '保存修改';
+    var h2 = document.querySelector('#view-publish .panel h2');
+    if (h2) h2.textContent = '编辑商品 #' + item.id;
+    $('pTitle').focus();
+  }
+
+  async function changeItemStatus(itemId, status) {
+    if (!state.token) { openLogin(); return; }
+    try {
+      await api('/api/item/' + itemId + '/status', {
+        method: 'PUT',
+        body: JSON.stringify({ status: status })
+      });
+      toast(status === 0 ? '已下架' : '已重新上架', 'success');
+      closeDetail();
+      await loadItems(state.page);
+      if (state.view === 'favorites') loadFavorites();
+    } catch (e) {
+      toast(e.message, 'error');
+    }
   }
 
   async function toggleFavorite(itemId) {
@@ -1005,6 +1051,16 @@
       });
     }
     if (!$('pSchool').value) $('pSchool').value = '辽宁工程技术大学';
+    var h2 = document.querySelector('#view-publish .panel h2');
+    if (state.editingId) {
+      $('publishBtn').textContent = '保存修改';
+      if (h2) h2.textContent = '编辑商品 #' + state.editingId;
+    } else {
+      $('publishBtn').textContent = '发布';
+      if (h2) h2.textContent = '发布闲置';
+      $('pTitle').value = ''; $('pPrice').value = ''; $('pOriginal').value = ''; $('pDesc').value = '';
+      state.coverImage = '';
+    }
     renderCover();
   }
   function renderCover() {
@@ -1044,8 +1100,23 @@
       categoryId: Number($('pCategory').value)
     };
     var btn = $('publishBtn');
+    var editingId = state.editingId || 0;
     btn.disabled = true;
     try {
+      if (editingId) {
+        // 编辑：PUT /api/item/{id}/edit（后端只更新内容字段，create_time 不动）
+        await api('/api/item/' + editingId + '/edit', { method: 'PUT', body: JSON.stringify(body) });
+        toast('已保存修改', 'success');
+        state.editingId = 0;
+        state.coverImage = '';
+        $('publishBtn').textContent = '发布';
+        var h2e = document.querySelector('#view-publish .panel h2');
+        if (h2e) h2e.textContent = '发布闲置';
+        $('pTitle').value = ''; $('pPrice').value = ''; $('pOriginal').value = ''; $('pDesc').value = '';
+        switchView('items');
+        loadItems(1);
+        return;
+      }
       var id = await api('/api/item', { method: 'POST', body: JSON.stringify(body) });
       toast('发布成功，商品 #' + id, 'success');
       $('pTitle').value = ''; $('pPrice').value = ''; $('pOriginal').value = ''; $('pDesc').value = '';

@@ -10,7 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 public class PasswordConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return new BCryptPasswordEncoder();  //后面补的 随便写一个密文的例子  $2a $10 $N9qo8uLOickgx2ZMRZo MyeIjZAgcfl7p92ldGxad68LJZdL17lhWy 22 31
     }
 
 }

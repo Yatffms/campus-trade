@@ -52,7 +52,6 @@ public class RabbitConfig  {
     @Bean
     public Queue orderTimeoutQueue(){
         return QueueBuilder.durable(TIMEOUT_QUEUE).build();
-
     }
     @Bean
     public Binding orderTimeoutBinding(){

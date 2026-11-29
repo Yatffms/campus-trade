@@ -2,10 +2,7 @@ package com.campus.trade.common;
 
 import lombok.Data;
 
-/**
- 统一响应体：所有接口都返回这个结构
- { "code": 200, "message": "ok", "data": ... }
- */
+
 @Data
 public class Result<T> {
 

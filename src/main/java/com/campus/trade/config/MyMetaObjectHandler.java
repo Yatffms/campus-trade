@@ -2,12 +2,9 @@ package com.campus.trade.config;
 
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import org.apache.ibatis.reflection.MetaObject;
-import org.apache.ibatis.reflection.SystemMetaObject;
 import org.springframework.stereotype.Component;
 
-
 import java.time.LocalDateTime;
-import java.util.Date;
 @Component
 public class MyMetaObjectHandler implements MetaObjectHandler {
     //插入时填充

@@ -31,6 +31,4 @@ public class FavoriteController  {
         return Result.ok(favoriteService.page(page,size));
     }
 
-
-
 }

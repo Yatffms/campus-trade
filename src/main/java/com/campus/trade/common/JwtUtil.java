@@ -4,9 +4,6 @@ package com.campus.trade.common;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import jakarta.validation.Valid;
-import lombok.Data;
-import lombok.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;

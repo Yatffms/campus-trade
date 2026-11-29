@@ -91,7 +91,7 @@ public class  PayController {
 
 
         PayCheckResult check = payService.queryAndMarkPaid(outTradeNo);
-        AlipayTradeQueryResponse resp = check.resp();
+        AlipayTradeQueryResponse resp = check.resp();//我自己去查支付宝单号 第二次服务器对服务器的请求
 
 
         boolean paid = "10000".equals(resp.getCode())
@@ -122,7 +122,7 @@ public class  PayController {
         html.append("<tr><th>查单 code</th><td>").append(resp.getCode()).append("</td></tr>");
         html.append("<tr><th>trade_status</th><td>").append(resp.getTradeStatus()).append("</td></tr>");
         html.append("<tr><th>total_amount</th><td>").append(resp.getTotalAmount()).append("</td></tr>");
-        html.append("<tr><th>支付宝 trade_no</th><td>").append(resp.getTradeNo()).append("</td></tr>");
+        html.append("<tr><th>支付宝 trade_no</th><td>").append(resp.getTradeNo()).append("</td></tr>");//
         html.append("<tr><th>买家账号</th><td>").append(resp.getBuyerLogonId()).append("</td></tr>");
         html.append("</table>");
         return html.toString();

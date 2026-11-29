@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.locks.ReentrantLock;
 
 @Slf4j
 @Component
@@ -16,8 +17,8 @@ public class ItemCache {
 
     private static final String KEY_PREFIX = "item:detail:";
     private static final String NULL_VALUE = "__NULL__";
-    private static final Duration BASE_TTL = Duration.ofMinutes(10);
-    private static final Duration NULL_TTL = Duration.ofSeconds(60);
+    private static final Duration BASE_TTL = Duration.ofMinutes(10);//正常缓存
+    private static final Duration NULL_TTL = Duration.ofSeconds(60);//假人缓存
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
@@ -43,7 +44,7 @@ public class ItemCache {
 
     public void put(ItemVO vo) {
         try {
-            Duration ttl = BASE_TTL.plusSeconds(ThreadLocalRandom.current().nextInt(0, 120));
+            Duration ttl = BASE_TTL.plusSeconds(ThreadLocalRandom.current().nextInt(0, 120));//存活时间+随机数
             stringRedisTemplate.opsForValue().set(
                     KEY_PREFIX + vo.getId(),
                     objectMapper.writeValueAsString(vo),
@@ -78,4 +79,22 @@ public class ItemCache {
             return new CacheResult<>(true, value);
         }
     }
+
+
+    public static  final int LOCK_COUNT=64;
+    public final ReentrantLock[] locks = new ReentrantLock[LOCK_COUNT];
+    public ItemCache() {
+        for (int i = 0; i < LOCK_COUNT; i++) {
+            locks[i] = new ReentrantLock();
+        }
+    }
+    public ReentrantLock lockOf(Long id){
+        return locks[(int)(id&(LOCK_COUNT-1))];
+    }
+
+
+
+
+
+
 }

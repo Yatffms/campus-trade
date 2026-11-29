@@ -22,6 +22,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 
@@ -133,14 +135,37 @@ public class ItemServiceImpl implements ItemService {
                 throw new BusinessException(404, "商品不存在");
             }
         }else {
-            Item item = itemMapper.selectById(id);
-            if (item == null) {
-                itemCacheService.putNull(id);
-                throw new BusinessException(404, "商品不存在");
+            ReentrantLock lock = itemCacheService.lockOf(id);// 第一个请求率先拿到锁
+            boolean locked = false;
+            try {
+                locked = lock.tryLock(300, TimeUnit.MILLISECONDS); //后面的老老实实排队 都被锁住
+
+
+                ItemCache.CacheResult<ItemVO> again = itemCacheService.get(id);// 包装一下 因为你要分别这个hit 里面可能是null
+                if (again.hit()) {
+                    vo = again.value();
+                    if (vo == null) {
+                        throw new BusinessException(404, "商品不存在");
+                    }
+                } else {
+
+                    Item item = itemMapper.selectById(id);
+                    if (item == null) {
+                        itemCacheService.putNull(id);
+                        throw new BusinessException(404, "商品不存在");
+                    }
+                    User seller = userMapper.selectById(item.getSellerId());
+                    vo = toVO(item, seller);
+                    itemCacheService.put(vo);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new BusinessException(500, "查询被中断");
+            } finally {
+                if (locked) {
+                    lock.unlock();
+                }
             }
-            User seller = userMapper.selectById(item.getSellerId());
-            vo = toVO(item, seller);
-            itemCacheService.put( vo);
         }
         //至于最终的浏览量如何计算  直接交给SQL原子操作就行了 不写入缓存
         itemMapper.update(null, new LambdaUpdateWrapper<Item>()

@@ -65,15 +65,15 @@ public class PayServiceImpl  implements PayService {
         if (StringUtils.hasText(alipayConfig.getNotifyUrl()))
             request.setNotifyUrl(alipayConfig.getNotifyUrl());
 
-        String outTradeNo = OUT_TRADE_NO_PREFIX + order.getId();
-        request.setBizContent("{"
+        String outTradeNo = OUT_TRADE_NO_PREFIX + order.getId();//下单支付的根源 拿这个单子 CT+订单id
+        request.setBizContent("{"                               //拼BizContent
                 + "\"out_trade_no\":\"" + outTradeNo + "\","
                 + "\"total_amount\":\"" + order.getPrice().toPlainString() + "\","
                 + "\"subject\":\"校园二手交易订单 " + outTradeNo + "\","
                 + "\"product_code\":\"FAST_INSTANT_TRADE_PAY\""
                 + "}");
         try {
-            return alipayClient.pageExecute(request).getBody();
+            return alipayClient.pageExecute(request).getBody();             // 第一次服务器对服务器的请求，拿回一段自动提交的表单 HTML
         } catch (Exception e) {
             throw new BusinessException(500, "支付请求失败" + e.getMessage());
         }
